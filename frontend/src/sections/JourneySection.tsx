@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { BriefcaseBusiness, GraduationCap, Layers3 } from "lucide-react";
+import { motion } from "framer-motion";
 import { FadeIn } from "../components/motion/FadeIn";
+import { Badge } from "../components/ui/badge";
+import { Skeleton } from "../components/ui/skeleton";
 import { getPublicExperience } from "../services/cms";
 import type { CmsExperience } from "../types/cms";
 
@@ -40,19 +43,38 @@ export function JourneySection() {
     };
   }, []);
 
+  function getExperienceIcon(type: string) {
+    const normalizedType = type.toLowerCase();
+    if (normalizedType.includes("education")) {
+      return GraduationCap;
+    }
+    if (normalizedType.includes("project")) {
+      return Layers3;
+    }
+    return BriefcaseBusiness;
+  }
+
   return (
     <section id="journey" className="section-pad border-y border-border bg-muted/35">
       <div className="section-shell">
         <FadeIn>
           <p className="section-kicker">Journey</p>
-          <h2 className="section-title">An editable professional timeline for growth and experience.</h2>
-          <p className="section-copy">This timeline is managed from the admin CMS and updates automatically on the public site.</p>
+          <h2 className="section-title">A development journey grounded in learning, building, and shipping.</h2>
+          <p className="section-copy">
+            Education, project milestones, and professional experience, all managed from the portfolio CMS.
+          </p>
         </FadeIn>
 
         {isLoading ? (
-          <div className="mt-12 flex items-center gap-3 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Loading journey...
+          <div className="mt-12 grid gap-6" aria-label="Loading journey">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="ml-5 border-l border-border pl-9">
+                <Skeleton className="h-5 w-28" />
+                <Skeleton className="mt-3 h-7 w-2/3" />
+                <Skeleton className="mt-3 h-4 w-full" />
+                <Skeleton className="mt-2 h-4 w-4/5" />
+              </div>
+            ))}
           </div>
         ) : null}
 
@@ -62,20 +84,34 @@ export function JourneySection() {
           </p>
         ) : null}
 
-        <div className="mt-12 grid gap-6">
+        <div className="relative mt-12 grid gap-9 before:absolute before:bottom-4 before:left-5 before:top-4 before:w-px before:bg-border md:before:left-[11.5rem]">
           {journeyItems.map((item, index) => (
             <FadeIn key={item.title} delay={index * 0.04}>
-              <div className="grid gap-5 rounded-lg border border-border bg-card p-5 md:grid-cols-[10rem_1fr] md:p-6">
-                <div className="flex items-center gap-3 md:block">
-                  <span className="grid h-9 w-9 place-items-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
-                    {index + 1}
-                  </span>
-                  <p className="text-sm font-semibold text-primary md:mt-4">{formatPeriod(item)}</p>
+              <div className="relative grid gap-5 pl-14 md:grid-cols-[9rem_1fr] md:pl-0">
+                <div className="absolute left-0 top-1 z-10 md:left-[9.75rem]">
+                  <motion.span
+                    className="grid h-10 w-10 place-items-center rounded-full border-4 border-background bg-primary text-primary-foreground shadow-md"
+                    whileHover={{ scale: 1.08 }}
+                  >
+                    {(() => {
+                      const Icon = getExperienceIcon(item.type);
+                      return <Icon className="h-4 w-4" />;
+                    })()}
+                  </motion.span>
                 </div>
-                <div>
-                  <h3 className="text-xl font-semibold">{item.title}</h3>
-                  <p className="mt-1 text-sm font-medium text-muted-foreground">{item.organization}</p>
-                  <p className="mt-3 leading-7 text-muted-foreground">{item.description}</p>
+                <div className="hidden pt-2 text-right md:block">
+                  <p className="text-sm font-semibold text-primary">{formatPeriod(item)}</p>
+                </div>
+                <div className="rounded-lg border border-border bg-card p-5 shadow-soft transition-colors hover:border-primary/30 md:ml-8 md:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-xl font-semibold">{item.title}</h3>
+                      <p className="mt-1 text-sm font-medium text-muted-foreground">{item.organization}</p>
+                    </div>
+                    <Badge variant="outline">{item.type}</Badge>
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-primary md:hidden">{formatPeriod(item)}</p>
+                  <p className="mt-4 leading-7 text-muted-foreground">{item.description}</p>
                 </div>
               </div>
             </FadeIn>

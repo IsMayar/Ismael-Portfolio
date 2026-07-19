@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Switch, Tooltip } from "@heroui/react";
+import { Tooltip } from "@heroui/react";
 import { Moon, Sun } from "lucide-react";
+import { Button } from "../ui/button";
 
 type Theme = "light" | "dark";
 
@@ -25,19 +26,19 @@ export function ThemeToggle() {
 
   return (
     <Tooltip content={isDark ? "Switch to light mode" : "Switch to dark mode"}>
-      <Switch
+      <Button
         aria-label="Toggle dark mode"
-        color="primary"
-        isSelected={isDark}
-        size="sm"
-        startContent={<Sun className="h-3.5 w-3.5" />}
-        endContent={<Moon className="h-3.5 w-3.5" />}
-        onValueChange={(selected) => {
-          const nextTheme = selected ? "dark" : "light";
+        size="icon"
+        type="button"
+        variant="ghost"
+        onClick={() => {
+          const nextTheme = isDark ? "light" : "dark";
           setTheme(nextTheme);
           applyTheme(nextTheme);
         }}
-      />
+      >
+        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </Button>
     </Tooltip>
   );
 }
