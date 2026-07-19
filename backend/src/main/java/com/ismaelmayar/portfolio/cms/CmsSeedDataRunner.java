@@ -49,6 +49,7 @@ public class CmsSeedDataRunner implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         seedProjects();
+        upgradeSampleProjectCaseStudies();
         seedSkills();
         seedServices();
         seedExperience();
@@ -129,6 +130,106 @@ public class CmsSeedDataRunner implements CommandLineRunner {
                 new Skill("Git", "DevOps/Tools", 88, "GitBranch", 120),
                 new Skill("REST APIs", "DevOps/Tools", 90, "Network", 130)
         ));
+    }
+
+    private void upgradeSampleProjectCaseStudies() {
+        projectRepository.findAll().forEach(project -> {
+            switch (project.getTitle()) {
+                case "SaaS Operations Dashboard" -> configureCaseStudy(
+                        project,
+                        "saas-operations-dashboard",
+                        "Operations teams needed one dependable place to monitor activity, maintain records, and understand performance without switching between disconnected tools.",
+                        "I designed a responsive React dashboard backed by a layered Spring Boot API and PostgreSQL. Clear domain boundaries keep the interface, business rules, and persistence concerns maintainable.",
+                        List.of(
+                                "Role-aware dashboard workflows",
+                                "Responsive analytics and activity views",
+                                "Validated REST API operations",
+                                "PostgreSQL-backed record management"
+                        ),
+                        "React and TypeScript provide the client interface, Axios connects to Spring Boot REST controllers, service classes own business rules, and Spring Data JPA persists relational data in PostgreSQL.",
+                        "The main challenge was keeping dense operational information easy to scan across desktop and mobile while preserving clear API boundaries.",
+                        "I strengthened my approach to dashboard information hierarchy, reusable data states, and end-to-end contracts between TypeScript clients and Java services."
+                );
+                case "E-Commerce Management Platform" -> configureCaseStudy(
+                        project,
+                        "ecommerce-management-platform",
+                        "Store teams needed a coherent workflow for products, inventory, orders, and customers while shoppers needed a fast, predictable storefront.",
+                        "The solution separates storefront and management workflows while sharing a validated Spring Boot domain layer and PostgreSQL data model.",
+                        List.of(
+                                "Product and inventory management",
+                                "Order lifecycle workflows",
+                                "Responsive customer storefront",
+                                "Administrative reporting views"
+                        ),
+                        "A React client consumes secured Spring Boot resources. Domain services coordinate order and inventory rules, with PostgreSQL enforcing relational consistency.",
+                        "Inventory changes and order transitions required careful validation so the UI could stay responsive without allowing inconsistent state.",
+                        "The project reinforced the value of explicit state transitions, transactional service methods, and designing admin tools for repeated daily use."
+                );
+                case "React Native Booking App" -> configureCaseStudy(
+                        project,
+                        "react-native-booking-app",
+                        "Customers needed a mobile booking flow that stayed simple on small screens while remaining synchronized with backend availability and profile data.",
+                        "I built a focused React Native experience that consumes the same Spring Boot API patterns used by web clients, keeping booking rules centralized.",
+                        List.of(
+                                "Guided mobile booking flow",
+                                "Availability and profile synchronization",
+                                "Cross-platform responsive screens",
+                                "Reusable API client layer"
+                        ),
+                        "React Native and TypeScript own presentation and device interaction. A Spring Boot REST API validates bookings and persists them through Spring Data JPA.",
+                        "The key challenge was handling loading, validation, and network failure states without interrupting the mobile booking journey.",
+                        "I learned to design mobile flows around progressive disclosure and to keep cross-platform clients thin by centralizing rules in the API."
+                );
+                case "API Integration Portal" -> configureCaseStudy(
+                        project,
+                        "api-integration-portal",
+                        "Developers needed a clearer way to understand available endpoints, review examples, and assess integration status from one interface.",
+                        "I created a documentation-focused React portal with reusable endpoint views, request examples, and service health summaries.",
+                        List.of(
+                                "Searchable endpoint catalog",
+                                "Request and response examples",
+                                "Service status overview",
+                                "Reusable integration patterns"
+                        ),
+                        "A typed React interface organizes integration metadata into reusable views while a shared API client handles requests and consistent error states.",
+                        "Presenting technical detail without overwhelming the user required careful hierarchy, compact components, and predictable navigation.",
+                        "The work improved my ability to turn complex API concepts into interfaces that are useful to both technical and non-technical stakeholders."
+                );
+                default -> {
+                    // User-created projects remain untouched.
+                }
+            }
+        });
+    }
+
+    private void configureCaseStudy(
+            Project project,
+            String slug,
+            String problem,
+            String solution,
+            List<String> keyFeatures,
+            String architecture,
+            String challenges,
+            String learnings
+    ) {
+        if (project.getSlug() != null && !project.getSlug().isBlank()) {
+            return;
+        }
+
+        String candidate = slug;
+        int suffix = 2;
+        while (projectRepository.existsBySlug(candidate)) {
+            candidate = slug + "-" + suffix;
+            suffix++;
+        }
+        project.setSlug(candidate);
+        project.setProblem(problem);
+        project.setSolution(solution);
+        project.setKeyFeatures(keyFeatures);
+        project.setArchitecture(architecture);
+        project.setChallenges(challenges);
+        project.setLearnings(learnings);
+        project.setCaseStudyPublished(project.isPublished());
     }
 
     private void seedServices() {

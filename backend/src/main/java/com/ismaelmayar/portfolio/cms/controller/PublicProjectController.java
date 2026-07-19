@@ -6,6 +6,7 @@ import com.ismaelmayar.portfolio.contact.dto.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
@@ -27,5 +28,10 @@ public class PublicProjectController {
     @GetMapping("/featured")
     public ApiResponse<List<ProjectResponse>> findFeatured() {
         return ApiResponse.success("Featured projects loaded.", projectCmsService.findFeatured());
+    }
+
+    @GetMapping("/{slug}")
+    public ApiResponse<ProjectResponse> findCaseStudy(@PathVariable String slug) {
+        return ApiResponse.success("Project case study loaded.", projectCmsService.findPublishedCaseStudy(slug));
     }
 }
