@@ -35,3 +35,16 @@ export interface DashboardStats {
   totalSkills: number;
   totalServices: number;
 }
+
+export interface MostViewedProject {
+  slug: string;
+  views: number;
+}
+
+export interface AnalyticsSummary {
+  totalPageViews: number;
+  totalProjectViews: number;
+  totalResumeDownloads: number;
+  totalContactSubmissions: number;
+  mostViewedProjects: MostViewedProject[];
+}

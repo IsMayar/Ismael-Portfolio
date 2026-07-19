@@ -1,5 +1,5 @@
 import { api } from "./api";
-import type { ApiResponse, ContactMessage, DashboardStats } from "../types/admin";
+import type { AnalyticsSummary, ApiResponse, ContactMessage, DashboardStats } from "../types/admin";
 
 export async function getDashboardStats() {
   const response = await api.get<ApiResponse<DashboardStats>>("/admin/dashboard/stats");
@@ -28,4 +28,9 @@ export async function markMessageUnread(id: number) {
 
 export async function deleteMessage(id: number) {
   await api.delete<ApiResponse<null>>(`/admin/messages/${id}`);
+}
+
+export async function getAnalyticsSummary() {
+  const response = await api.get<ApiResponse<AnalyticsSummary>>("/admin/analytics/summary");
+  return response.data.data;
 }
