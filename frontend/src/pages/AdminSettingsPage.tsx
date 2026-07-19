@@ -1,9 +1,11 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Loader2, Save, Settings } from "lucide-react";
+import { Loader2, Save, Settings, UserRound } from "lucide-react";
+import { AdminPageHeader } from "../components/admin/AdminPageHeader";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
+import { Skeleton } from "../components/ui/skeleton";
 import { useToast } from "../context/ToastContext";
 import { hexToHslTriplet } from "../lib/color";
 import { getApiErrorMessage } from "../services/api";
@@ -98,22 +100,17 @@ export function AdminSettingsPage() {
   }
 
   return (
-    <main className="section-shell py-8">
-      <div>
-        <p className="section-kicker">CMS</p>
-        <h1 className="mt-3 text-3xl font-semibold">Site Settings</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Edit the public profile, hero copy, contact details, social links, and primary brand color.
-        </p>
-      </div>
+    <main className="admin-page">
+      <AdminPageHeader
+        description="Edit the public profile, hero copy, contact details, social links, and primary brand color."
+        eyebrow="CMS"
+        title="Site settings"
+      />
 
-      {error ? (
-        <p className="mt-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <p className="admin-error mt-6">{error}</p> : null}
 
-      <Card className="mt-8">
+      <div className="mt-8 grid gap-5 xl:grid-cols-[1fr_20rem] xl:items-start">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Settings className="h-4 w-4" />
@@ -122,9 +119,10 @@ export function AdminSettingsPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex items-center gap-3 py-10 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              Loading settings...
+            <div className="grid gap-4 py-4" aria-label="Loading settings">
+              <div className="grid gap-4 md:grid-cols-2">
+                {[0, 1, 2, 3, 4, 5].map((item) => <Skeleton key={item} className={item > 1 ? "h-24" : "h-11"} />)}
+              </div>
             </div>
           ) : (
             <form className="grid gap-5" onSubmit={handleSubmit}>
@@ -194,6 +192,37 @@ export function AdminSettingsPage() {
           )}
         </CardContent>
       </Card>
+      <Card className="xl:sticky xl:top-24">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <UserRound className="h-4 w-4" />
+            Live preview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-hidden rounded-lg border border-border bg-muted/35">
+            {form.profilePictureUrl ? (
+              <img className="aspect-square w-full object-cover" src={form.profilePictureUrl} alt="" />
+            ) : (
+              <div className="grid aspect-square place-items-center bg-muted">
+                <UserRound className="h-12 w-12 text-muted-foreground" />
+              </div>
+            )}
+            <div className="p-4">
+              <p className="font-semibold">{form.name || "Your name"}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{form.title || "Professional title"}</p>
+              <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="h-3 w-3 rounded-full border border-border" style={{ backgroundColor: form.primaryColor }} />
+                {form.primaryColor}
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 text-xs leading-5 text-muted-foreground">
+            This preview reflects profile and brand fields before saving.
+          </p>
+        </CardContent>
+      </Card>
+      </div>
     </main>
   );
 }

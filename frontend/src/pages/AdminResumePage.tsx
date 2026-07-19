@@ -1,9 +1,12 @@
 import { FormEvent, useEffect, useState } from "react";
-import { CheckCircle2, FileText, Loader2, Save, Star, Trash2 } from "lucide-react";
+import { CheckCircle2, FileText, Loader2, RefreshCw, Save, Star, Trash2 } from "lucide-react";
+import { AdminPageHeader } from "../components/admin/AdminPageHeader";
+import { ConfirmDialog } from "../components/admin/ConfirmDialog";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
+import { Skeleton } from "../components/ui/skeleton";
 import { useToast } from "../context/ToastContext";
 import { getApiErrorMessage } from "../services/api";
 import { createResume, deleteResume, getAdminResumes, setActiveResume } from "../services/cms";
@@ -26,6 +29,7 @@ export function AdminResumePage() {
   const { toast } = useToast();
   const [resumes, setResumes] = useState<CmsResume[]>([]);
   const [form, setForm] = useState<ResumePayload>(initialForm);
+  const [deleteCandidate, setDeleteCandidate] = useState<CmsResume | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState("");
@@ -92,10 +96,8 @@ export function AdminResumePage() {
     }
   }
 
-  async function handleDelete(resume: CmsResume) {
-    const shouldDelete = window.confirm(`Delete ${resume.label}?`);
-
-    if (!shouldDelete) {
+  async function confirmDelete() {
+    if (!deleteCandidate) {
       return;
     }
 
@@ -103,8 +105,9 @@ export function AdminResumePage() {
     setError("");
 
     try {
-      await deleteResume(resume.id);
+      await deleteResume(deleteCandidate.id);
       await loadResumes();
+      setDeleteCandidate(null);
       toast({ title: "Resume deleted", variant: "success" });
     } catch (apiError) {
       const message = getApiErrorMessage(apiError, "Unable to delete resume.");
@@ -116,20 +119,20 @@ export function AdminResumePage() {
   }
 
   return (
-    <main className="section-shell py-8">
-      <div>
-        <p className="section-kicker">CMS</p>
-        <h1 className="mt-3 text-3xl font-semibold">Resume</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Save resume URLs, select the active resume, and keep the homepage download button pointed at the right file.
-        </p>
-      </div>
+    <main className="admin-page">
+      <AdminPageHeader
+        actions={
+          <Button disabled={isLoading} onClick={loadResumes} type="button" variant="outline">
+            <RefreshCw className={isLoading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+            Refresh
+          </Button>
+        }
+        description="Save resume URLs, choose the active document, and keep every public download button current."
+        eyebrow="CMS"
+        title="Resume"
+      />
 
-      {error ? (
-        <p className="mt-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <p className="admin-error mt-6">{error}</p> : null}
 
       <div className="mt-8 grid gap-5 xl:grid-cols-[1fr_0.82fr]">
         <Card>
@@ -138,9 +141,8 @@ export function AdminResumePage() {
           </CardHeader>
           <CardContent className="grid gap-3">
             {isLoading ? (
-              <div className="flex items-center gap-3 py-10 text-muted-foreground">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Loading resumes...
+              <div className="grid gap-3 py-3" aria-label="Loading resumes">
+                {[0, 1, 2].map((item) => <Skeleton key={item} className="h-24" />)}
               </div>
             ) : null}
 
@@ -175,9 +177,15 @@ export function AdminResumePage() {
                         Active
                       </Button>
                     )}
-                    <Button disabled={isMutating} onClick={() => handleDelete(resume)} size="sm" type="button" variant="outline">
+                    <Button
+                      aria-label={`Delete ${resume.label}`}
+                      disabled={isMutating}
+                      onClick={() => setDeleteCandidate(resume)}
+                      size="icon"
+                      type="button"
+                      variant="outline"
+                    >
                       <Trash2 className="h-4 w-4" />
-                      Delete
                     </Button>
                   </div>
                 </div>
@@ -230,6 +238,14 @@ export function AdminResumePage() {
           </CardContent>
         </Card>
       </div>
+      <ConfirmDialog
+        description={deleteCandidate ? `This will permanently remove “${deleteCandidate.label}” from resume management.` : ""}
+        isLoading={isMutating}
+        isOpen={Boolean(deleteCandidate)}
+        onCancel={() => setDeleteCandidate(null)}
+        onConfirm={confirmDelete}
+        title="Delete resume?"
+      />
     </main>
   );
 }

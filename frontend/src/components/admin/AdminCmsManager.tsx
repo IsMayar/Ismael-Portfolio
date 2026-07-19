@@ -1,9 +1,12 @@
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { Edit3, Loader2, Plus, RefreshCw, Save, Trash2, X } from "lucide-react";
+import { Edit3, Inbox, Loader2, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
+import { AdminDrawer } from "./AdminDrawer";
+import { AdminPageHeader } from "./AdminPageHeader";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
+import { Skeleton } from "../ui/skeleton";
 import { Textarea } from "../ui/textarea";
 import { getApiErrorMessage } from "../../services/api";
 import { cn } from "../../lib/utils";
@@ -71,11 +74,24 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
   const [items, setItems] = useState<TItem[]>([]);
   const [form, setForm] = useState<AdminFormState>(initialForm);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<TItem | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
+  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
 
   const editingItem = useMemo(() => items.find((item) => item.id === editingId) ?? null, [editingId, items]);
+  const filteredItems = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) {
+      return items;
+    }
+
+    return items.filter((item) =>
+      [getTitle(item), getDescription?.(item) ?? ""].join(" ").toLowerCase().includes(query),
+    );
+  }, [getDescription, getTitle, items, search]);
 
   const loadItems = useCallback(async () => {
     setIsLoading(true);
@@ -98,14 +114,25 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  function resetForm() {
+  function closeForm() {
     setEditingId(null);
     setForm(initialForm);
+    setIsFormOpen(false);
+    setError("");
+  }
+
+  function openCreateForm() {
+    setEditingId(null);
+    setForm(initialForm);
+    setError("");
+    setIsFormOpen(true);
   }
 
   function handleEdit(item: TItem) {
     setEditingId(item.id);
     setForm(toForm(item));
+    setError("");
+    setIsFormOpen(true);
   }
 
   function getValidationError() {
@@ -113,11 +140,22 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
       if (!field.required || field.type === "checkbox") {
         return false;
       }
-
       return String(form[field.name] ?? "").trim().length === 0;
     });
 
-    return missingField ? `${missingField.label} is required.` : "";
+    if (missingField) {
+      return `${missingField.label} is required.`;
+    }
+
+    const invalidNumber = fields.find((field) => {
+      if (field.type !== "number") {
+        return false;
+      }
+      const value = Number(form[field.name]);
+      return Number.isNaN(value) || (field.min !== undefined && value < field.min) || (field.max !== undefined && value > field.max);
+    });
+
+    return invalidNumber ? `${invalidNumber.label} is outside the allowed range.` : "";
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -144,7 +182,7 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
         toast({ title: `${title} created`, variant: "success" });
       }
 
-      resetForm();
+      closeForm();
     } catch (apiError) {
       const message = getApiErrorMessage(apiError, `Unable to save ${title.toLowerCase()}.`);
       setError(message);
@@ -154,10 +192,8 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
     }
   }
 
-  async function handleDelete(item: TItem) {
-    const shouldDelete = window.confirm(`Delete ${getTitle(item)}?`);
-
-    if (!shouldDelete) {
+  async function confirmDelete() {
+    if (!deleteCandidate) {
       return;
     }
 
@@ -165,12 +201,13 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
     setError("");
 
     try {
-      await deleteItem(item.id);
-      setItems((current) => current.filter((currentItem) => currentItem.id !== item.id));
-      if (editingId === item.id) {
-        resetForm();
+      await deleteItem(deleteCandidate.id);
+      setItems((current) => current.filter((item) => item.id !== deleteCandidate.id));
+      if (editingId === deleteCandidate.id) {
+        closeForm();
       }
       toast({ title: `${title} deleted`, variant: "success" });
+      setDeleteCandidate(null);
     } catch (apiError) {
       const message = getApiErrorMessage(apiError, `Unable to delete ${title.toLowerCase()}.`);
       setError(message);
@@ -195,10 +232,11 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
 
     if (field.type === "checkbox") {
       return (
-        <label key={field.name} className="flex items-start gap-3 rounded-md border border-border bg-muted/30 p-3 text-sm font-medium">
+        <label key={field.name} className="flex items-start gap-3 rounded-md border border-border bg-muted/30 p-4 text-sm font-medium">
           <input
             checked={Boolean(value)}
-            className="mt-1 h-4 w-4 accent-primary"
+            className="mt-0.5 h-4 w-4 accent-primary"
+            disabled={isMutating}
             onChange={(event) => updateField(field.name, event.target.checked)}
             type="checkbox"
           />
@@ -210,13 +248,15 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
       );
     }
 
-    const inputClassName = field.type === "textarea" || field.type === "tags" ? "sm:col-span-2" : "";
+    const isWide = field.type === "textarea" || field.type === "tags";
 
     return (
-      <label key={field.name} className={cn("grid gap-2 text-sm font-medium", inputClassName)}>
+      <label key={field.name} className={cn("grid gap-2 text-sm font-medium", isWide && "sm:col-span-2")}>
         {field.label}
-        {field.type === "textarea" || field.type === "tags" ? (
+        {isWide ? (
           <Textarea
+            className={field.type === "textarea" ? "min-h-28" : "min-h-20"}
+            disabled={isMutating}
             onChange={(event) => updateField(field.name, event.target.value)}
             placeholder={field.placeholder}
             required={field.required}
@@ -224,6 +264,7 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
           />
         ) : (
           <Input
+            disabled={isMutating}
             max={field.max}
             min={field.min}
             onChange={(event) => updateField(field.name, event.target.value)}
@@ -246,97 +287,147 @@ export function AdminCmsManager<TItem extends { id: number }, TPayload>({
   };
 
   return (
-    <main className="section-shell py-8">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="section-kicker">{eyebrow}</p>
-          <h1 className="mt-3 text-3xl font-semibold">{title}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
-        </div>
-        <Button disabled={isLoading} onClick={loadItems} type="button" variant="outline">
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </Button>
-      </div>
+    <main className="admin-page">
+      <AdminPageHeader
+        actions={
+          <>
+            <Button disabled={isLoading} onClick={loadItems} type="button" variant="outline">
+              <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+              Refresh
+            </Button>
+            <Button onClick={openCreateForm} type="button">
+              <Plus className="h-4 w-4" />
+              Add new
+            </Button>
+          </>
+        }
+        description={description}
+        eyebrow={eyebrow}
+        title={title}
+      />
 
-      {error ? (
-        <p className="mt-6 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-          {error}
-        </p>
+      {error && !isFormOpen ? (
+        <p className="admin-error mt-6">{error}</p>
       ) : null}
 
-      <div className="mt-8 grid gap-5 xl:grid-cols-[1fr_0.82fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">{items.length} records</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            {isLoading ? (
-              <div className="flex items-center gap-3 py-10 text-muted-foreground">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Loading {title.toLowerCase()}...
+      <div className="mt-7 flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-semibold">{items.length} records</p>
+          <p className="text-xs text-muted-foreground">Search, edit, or manage published content.</p>
+        </div>
+        <label className="relative block w-full sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            aria-label={`Search ${title.toLowerCase()}`}
+            className="pl-9"
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={`Search ${title.toLowerCase()}`}
+            value={search}
+          />
+        </label>
+      </div>
+
+      {isLoading ? (
+        <div className="mt-5 grid gap-4 lg:grid-cols-2" aria-label={`Loading ${title.toLowerCase()}`}>
+          {[0, 1, 2, 3].map((item) => (
+            <div key={item} className="rounded-lg border border-border bg-card p-5">
+              <Skeleton className="h-6 w-1/2" />
+              <Skeleton className="mt-3 h-4 w-full" />
+              <Skeleton className="mt-2 h-4 w-4/5" />
+              <div className="mt-5 flex gap-2">
+                <Skeleton className="h-8 w-20" />
+                <Skeleton className="h-8 w-20" />
               </div>
-            ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
 
-            {!isLoading && items.length === 0 ? (
-              <p className="rounded-md border border-dashed border-border py-10 text-center text-sm text-muted-foreground">{emptyMessage}</p>
-            ) : null}
+      {!isLoading && filteredItems.length === 0 ? (
+        <div className="mt-5 rounded-lg border border-dashed border-border bg-card px-6 py-14 text-center">
+          <Inbox className="mx-auto h-7 w-7 text-primary" />
+          <h2 className="mt-4 font-semibold">{search ? "No matching records" : emptyMessage}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {search ? "Try a different search term." : "Use the add button to create the first record."}
+          </p>
+        </div>
+      ) : null}
 
-            {items.map((item) => (
-              <div key={item.id} className="grid gap-4 rounded-md border border-border bg-card p-4">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="min-w-0">
-                    <h2 className="truncate text-lg font-semibold">{getTitle(item)}</h2>
-                    {getDescription ? <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{getDescription(item)}</p> : null}
-                    {renderMeta ? <div className="mt-3 flex flex-wrap gap-2">{renderMeta(item)}</div> : null}
-                  </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    {renderExtraActions ? renderExtraActions(item, actionHelpers) : null}
-                    <Button disabled={isMutating} onClick={() => handleEdit(item)} size="sm" type="button" variant="outline">
-                      <Edit3 className="h-4 w-4" />
-                      Edit
-                    </Button>
-                    <Button disabled={isMutating} onClick={() => handleDelete(item)} size="sm" type="button" variant="outline">
-                      <Trash2 className="h-4 w-4" />
-                      Delete
-                    </Button>
-                  </div>
+      {!isLoading && filteredItems.length > 0 ? (
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          {filteredItems.map((item) => (
+            <article key={item.id} className="group rounded-lg border border-border bg-card p-5 shadow-soft transition-colors hover:border-primary/30">
+              <div className="flex h-full flex-col">
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-lg font-semibold">{getTitle(item)}</h2>
+                  {getDescription ? (
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{getDescription(item)}</p>
+                  ) : null}
+                  {renderMeta ? <div className="mt-4 flex flex-wrap gap-2">{renderMeta(item)}</div> : null}
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+                  {renderExtraActions ? renderExtraActions(item, actionHelpers) : null}
+                  <Button disabled={isMutating} onClick={() => handleEdit(item)} size="sm" type="button" variant="outline">
+                    <Edit3 className="h-4 w-4" />
+                    Edit
+                  </Button>
+                  <Button
+                    aria-label={`Delete ${getTitle(item)}`}
+                    disabled={isMutating}
+                    onClick={() => setDeleteCandidate(item)}
+                    size="icon"
+                    type="button"
+                    variant="outline"
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
                 </div>
               </div>
-            ))}
-          </CardContent>
-        </Card>
+            </article>
+          ))}
+        </div>
+      ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              {editingItem ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {editingItem ? `Edit ${getTitle(editingItem)}` : `Add ${title}`}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="grid gap-5" onSubmit={handleSubmit}>
-              <div className="grid gap-5 sm:grid-cols-2">{fields.map(renderField)}</div>
-              <div className="flex flex-wrap gap-3">
-                <Button disabled={isMutating} type="submit">
-                  {isMutating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {editingItem ? "Save Changes" : "Create"}
-                </Button>
-                {editingItem ? (
-                  <Button disabled={isMutating} onClick={resetForm} type="button" variant="outline">
-                    <X className="h-4 w-4" />
-                    Cancel
-                  </Button>
-                ) : null}
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+      <AdminDrawer
+        description={editingItem ? "Update the record and save your changes." : `Create a new ${title.toLowerCase()} record.`}
+        isOpen={isFormOpen}
+        onClose={closeForm}
+        title={editingItem ? `Edit ${getTitle(editingItem)}` : `Add ${title}`}
+        width="wide"
+      >
+        {error ? <p className="admin-error mb-5">{error}</p> : null}
+        <form className="grid gap-6" onSubmit={handleSubmit}>
+          <div className="grid gap-5 sm:grid-cols-2">{fields.map(renderField)}</div>
+          <div className="sticky bottom-0 -mx-5 flex flex-wrap gap-3 border-t border-border bg-background px-5 py-4 sm:-mx-6 sm:px-6">
+            <Button disabled={isMutating} type="submit">
+              {isMutating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {editingItem ? "Save changes" : "Create record"}
+            </Button>
+            <Button disabled={isMutating} onClick={closeForm} type="button" variant="outline">
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </AdminDrawer>
+
+      <ConfirmDialog
+        description={deleteCandidate ? `This will permanently delete “${getTitle(deleteCandidate)}”. This action cannot be undone.` : ""}
+        isLoading={isMutating}
+        isOpen={Boolean(deleteCandidate)}
+        onCancel={() => setDeleteCandidate(null)}
+        onConfirm={confirmDelete}
+        title={`Delete ${title.toLowerCase()} record?`}
+      />
     </main>
   );
 }
 
-export function StatusBadge({ children, variant = "outline" }: { children: ReactNode; variant?: "default" | "outline" | "secondary" }) {
+export function StatusBadge({
+  children,
+  variant = "outline",
+}: {
+  children: ReactNode;
+  variant?: "default" | "outline" | "secondary";
+}) {
   return <Badge variant={variant}>{children}</Badge>;
 }
