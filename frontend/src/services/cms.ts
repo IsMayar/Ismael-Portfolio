@@ -28,6 +28,10 @@ export function getFeaturedProjects() {
   return getData(api.get<ApiResponse<CmsProject[]>>("/projects/featured"));
 }
 
+export function getPublicProjectBySlug(slug: string) {
+  return getData(api.get<ApiResponse<CmsProject>>(`/projects/${encodeURIComponent(slug)}`));
+}
+
 export function getPublicSkills() {
   return getData(api.get<ApiResponse<CmsSkill[]>>("/skills"));
 }

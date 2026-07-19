@@ -3,12 +3,20 @@ export interface CmsProject {
   title: string;
   shortDescription: string;
   fullDescription: string;
+  slug: string | null;
+  problem: string | null;
+  solution: string | null;
+  keyFeatures: string[];
+  architecture: string | null;
+  challenges: string | null;
+  learnings: string | null;
   technologies: string[];
   imageUrl: string | null;
   githubUrl: string | null;
   liveDemoUrl: string | null;
   featured: boolean;
   published: boolean;
+  caseStudyPublished: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -17,12 +25,20 @@ export interface ProjectPayload {
   title: string;
   shortDescription: string;
   fullDescription: string;
+  slug?: string | null;
+  problem?: string | null;
+  solution?: string | null;
+  keyFeatures: string[];
+  architecture?: string | null;
+  challenges?: string | null;
+  learnings?: string | null;
   technologies: string[];
   imageUrl?: string | null;
   githubUrl?: string | null;
   liveDemoUrl?: string | null;
   featured: boolean;
   published: boolean;
+  caseStudyPublished: boolean;
 }
 
 export interface CmsSkill {

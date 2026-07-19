@@ -57,10 +57,19 @@
     @apply bg-background text-foreground antialiased;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     letter-spacing: 0;
+    min-width: 320px;
   }
 
   section {
     scroll-margin-top: 5rem;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+
+  :focus-visible {
+    outline-offset: 3px;
   }
 }
 
@@ -78,10 +87,87 @@
   }
 
   .section-title {
-    @apply mt-3 max-w-3xl text-3xl font-semibold text-foreground sm:text-4xl;
+    @apply mt-3 max-w-3xl text-3xl font-semibold leading-tight text-foreground sm:text-4xl;
   }
 
   .section-copy {
     @apply mt-4 max-w-3xl text-base leading-7 text-muted-foreground sm:text-lg;
+  }
+
+  .glass-surface {
+    background: hsl(var(--background) / 0.78);
+    backdrop-filter: blur(16px);
+  }
+
+  .glass-panel {
+    background: hsl(var(--card) / 0.82);
+    backdrop-filter: blur(20px);
+  }
+
+  .ambient-grid {
+    background-image:
+      linear-gradient(hsl(var(--foreground) / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / 0.045) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: linear-gradient(to bottom, black, transparent 92%);
+  }
+
+  .ambient-glow {
+    background:
+      radial-gradient(circle at 35% 35%, hsl(var(--primary) / 0.26), transparent 66%),
+      radial-gradient(circle at 70% 70%, hsl(var(--accent) / 0.18), transparent 62%);
+    filter: blur(18px);
+  }
+
+  .ambient-glow-secondary {
+    background:
+      radial-gradient(circle at 50% 50%, hsl(var(--secondary) / 0.19), transparent 65%),
+      radial-gradient(circle at 25% 70%, hsl(var(--primary) / 0.14), transparent 60%);
+  }
+
+  .project-placeholder {
+    @apply grid place-items-center overflow-hidden bg-muted;
+    background-image:
+      linear-gradient(135deg, hsl(var(--primary) / 0.17), transparent 48%),
+      linear-gradient(315deg, hsl(var(--secondary) / 0.16), transparent 52%),
+      linear-gradient(hsl(var(--foreground) / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / 0.04) 1px, transparent 1px);
+    background-size: auto, auto, 28px 28px, 28px 28px;
+  }
+
+  .project-placeholder span {
+    @apply grid h-20 w-20 place-items-center rounded-lg border border-border bg-background/80 text-2xl font-semibold text-primary shadow-soft backdrop-blur;
+  }
+
+  .contact-detail {
+    @apply flex min-w-0 items-center gap-3 rounded-md border border-border bg-card/75 p-4 text-foreground transition-colors hover:border-primary/35 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    backdrop-filter: blur(12px);
+  }
+
+  .contact-detail-icon {
+    @apply grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary;
+  }
+
+  .admin-page {
+    @apply mx-auto w-full max-w-[100rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-8;
+  }
+
+  .admin-error {
+    @apply rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
