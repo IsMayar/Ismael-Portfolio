@@ -10,10 +10,13 @@ import java.util.List;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
-    private final List<String> allowedOrigins;
+    private final List<String> allowedOriginPatterns;
 
-    public CorsConfig(@Value("#{'${app.cors.allowed-origins}'.split(',')}") List<String> allowedOrigins) {
-        this.allowedOrigins = allowedOrigins.stream()
+    public CorsConfig(
+            @Value("#{'${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}'.split(',')}")
+            List<String> allowedOriginPatterns
+    ) {
+        this.allowedOriginPatterns = allowedOriginPatterns.stream()
                 .map(String::trim)
                 .toList();
     }
@@ -21,8 +24,8 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins(allowedOrigins.toArray(String[]::new))
-                .allowedMethods("GET", "POST", "OPTIONS")
+                .allowedOriginPatterns(allowedOriginPatterns.toArray(String[]::new))
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .maxAge(3600);
     }
