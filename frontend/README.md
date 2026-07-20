@@ -24,16 +24,22 @@ npm.cmd run build
 
 ## Backend API
 
-The contact form posts to:
+API calls are routed through the configured backend origin plus `/api`.
 
 ```text
-http://localhost:8080/api/contact
+${VITE_API_BASE_URL}/api/contact
 ```
 
-Optional `.env` override:
+Development environment:
 
 ```bash
-VITE_API_BASE_URL=http://localhost:8080/api
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+Production environment:
+
+```bash
+VITE_API_BASE_URL=https://ismael-portfolio-6yqz.onrender.com
 ```
 
 ## Admin Dashboard

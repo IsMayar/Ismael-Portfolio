@@ -13,7 +13,7 @@ public class CorsConfig implements WebMvcConfigurer {
     private final List<String> allowedOriginPatterns;
 
     public CorsConfig(
-            @Value("#{'${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}'.split(',')}")
+            @Value("#{'${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*,https://ismael-portfolio-theta.vercel.app}'.split(',')}")
             List<String> allowedOriginPatterns
     ) {
         this.allowedOriginPatterns = allowedOriginPatterns.stream()
